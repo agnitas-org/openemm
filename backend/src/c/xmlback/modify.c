@@ -52,7 +52,7 @@ replace_url (blockmail_t *blockmail, receiver_t *rec, block_t *block, record_t *
 	url_t		*url;
 	const buffer_t	*output;
 	
-	if ((url = blockmail_find_url (blockmail, content, length, -1)) &&
+	if ((url = blockmail_find_url (blockmail, content, length, mask)) &&
 	    (output = url_create (url, blockmail, rec, record, NULL))) {
 		xmlBufferAdd (block -> out, buffer_content (output), buffer_length (output));
 		return true;

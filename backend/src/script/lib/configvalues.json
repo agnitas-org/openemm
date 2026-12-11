@@ -1241,13 +1241,18 @@
       "default": null
     },
     {
-      "ident": "AiSupportChatBotPromptId",
-      "name": "system.AiSupportChatBotPromptId",
+      "ident": "AiSupportChatBotPrompt",
+      "name": "system.AiSupportChatBotPrompt",
       "default": null
     },
     {
-      "ident": "AiSupportChatBotPromptVersion",
-      "name": "system.AiSupportChatBotPromptVersion",
+      "ident": "AiSupportChatBotModel",
+      "name": "system.AiSupportChatBotModel",
+      "default": null
+    },
+    {
+      "ident": "AiSupportChatBotVectorStoreId",
+      "name": "system.AiSupportChatBotVectorStoreId",
       "default": null
     },
     {
