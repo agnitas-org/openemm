@@ -158,6 +158,7 @@ public class UiValidationFieldTranslator implements ValidationFieldTranslator {
             case NAME -> "newName";
             case TYPE -> "type";
             case LENGTH -> "length";
+            case DEFAULT_VALUE -> "defaultValue";
         };
     }
 }

@@ -52,8 +52,9 @@ class MailingSendRestService {
     }
 
     public MailingStartResponse sendWorld(int mailingId, Admin admin, StartSendMailingRequest req) {
+        StartSendMailingRequest request = req != null ? req : StartSendMailingRequest.defaults();
         return startMailing(
-                () -> mailingSendService.sendWorld(mailingId, admin, mapper.toSendOptions(req)),
+                () -> mailingSendService.sendWorld(mailingId, admin, mapper.toSendOptions(request)),
                 MailingStartResponse::started
         );
     }

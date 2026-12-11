@@ -165,6 +165,7 @@ public class RestValidationFieldTranslator implements ValidationFieldTranslator 
             case NAME -> "name";
             case TYPE -> "type";
             case LENGTH -> "length";
+            case DEFAULT_VALUE -> "";
         };
     }
 

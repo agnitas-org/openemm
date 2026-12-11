@@ -553,7 +553,7 @@ public class ConfigService {
 					companyDao.deactivateExtendedCompanies();
 				}
 			} else {
-				licenseSignatureVerifier.verify(licenseData.get(ConfigValue.System_License_MaximumVersion.toString()).get(0));
+				licenseSignatureVerifier.verify();
 			}
 			
 			return licenseData;

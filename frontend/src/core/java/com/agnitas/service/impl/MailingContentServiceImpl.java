@@ -78,6 +78,7 @@ import com.agnitas.util.DynTagException;
 import com.agnitas.util.Tag;
 import com.agnitas.util.Tag.TagType;
 import com.agnitas.web.mvc.Popups;
+import com.agnitas.web.mvc.impl.PopupsImpl;
 import com.agnitas.web.perm.NotAllowedActionException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -836,6 +837,11 @@ public class MailingContentServiceImpl implements MailingContentService, Applica
         return agnTagService.getDynTagsNames(content, agnDynTagGroupResolverFactory.create(companyId, 0));
     }
 
+    private DynTagDto getDynTagDto(int contentId, int mailingId, Admin admin) {
+        DynamicTag dynamicTag = getDynamicTag(contentId, mailingId, admin.getCompanyID());
+        return conversionService.convert(dynamicTag, DynTagDto.class);
+    }
+
     @Override
     public DynamicTag getDynamicTag(int dynTagId, int mailingId, int companyId) {
         validateMailing(mailingId, companyId);
@@ -857,7 +863,7 @@ public class MailingContentServiceImpl implements MailingContentService, Applica
         validateMailing(mailingId, companyId);
         int contentId = dynamicTagDao.getId(companyId, mailingId, dynTagName);
         if (contentId <= 0) {
-            throw new MailingContentNotFoundException(mailingId, contentId);
+            throw new MailingContentNotFoundException(mailingId, dynTagName);
         }
         return contentId;
     }
@@ -878,50 +884,34 @@ public class MailingContentServiceImpl implements MailingContentService, Applica
     @Override
     public void updateContent(int contentId, int mailingId, PatchMailingContentCommand command, Admin admin) {
         validateForSave(emptyIfNull(command.content().value()), mailingId, admin);
-        DynamicTag dynTag = getDynamicTag(contentId, mailingId, admin.getCompanyID());
+        DynTagDto dynTagDto = getDynTagDto(contentId, mailingId, admin);
 
-        command.disableLinkExtension().ifPresent(disable -> dynTag.setDisableLinkExtension(disable != null && disable));
-        command.content().ifPresent(contents -> dynTag.setDynContent(contentAsMap(dynTag, contents)));
+        command.content().ifPresent(contents -> dynTagDto.setContentBlocks(setExistingIds(contents, dynTagDto)));
 
-        updateDynTag(dynTag, mailingId, admin.getCompanyID());
+        PopupsImpl popups = new PopupsImpl();
+        saveDynTags(mailingId, List.of(dynTagDto), admin, popups);
+        if (popups.hasAlertPopups()) {
+            throw ValidationException.exact(popups.getFullErrorsText(admin.getLocale()));
+        }
     }
 
-    private static Map<Integer, DynamicTagContent> contentAsMap(DynamicTag dynTag, List<DynamicTagContent> contents) {
+    private static List<DynContentDto> setExistingIds(List<DynContentDto> contents, DynTagDto dynTagDto) {
         return emptyIfNull(contents).stream()
                 .map(newContent -> { // set ID of existing content block for this target if present
-                    dynTag.getDynContent().values().stream()
-                            .filter(oldContent -> oldContent.getTargetID() == newContent.getTargetID())
+                    dynTagDto.getContentBlocks().stream()
+                            .filter(oldContent -> oldContent.getTargetId() == newContent.getTargetId())
                             .findFirst()
                             .ifPresent(currentContent -> newContent.setId(currentContent.getId()));
                     return newContent;
-                })
-                .collect(Collectors.toMap(
-                        DynamicTagContent::getDynOrder,
-                        content -> content
-                ));
+                }).toList();
     }
 
-    private void updateDynTag(DynamicTag dynTag, int mailingId, int companyId) {
-        List<String> dynNamesForDeletion = new ArrayList<>();
-        Mailing mailing = mailingService.getMailing(companyId, mailingId);
-        mailing.getDynTags().put(dynTag.getDynName(), dynTag);
-        try {
-            mailing.buildDependencies(true, dynNamesForDeletion, applicationContext);
-        } catch (DynTagException e) {
-            throw ValidationException.exact("Invalid dynamic tags in mailing content");
-        }
-        if (dynNamesForDeletion.contains(dynTag.getDynName())) {
-            throw ValidationException.exact("Mailing templates has no tags named '%s' in use".formatted(dynTag.getDynName()));
-        }
-        mailingService.saveMailingWithNewContent(mailing, false, true);
-    }
-
-    private void validateForSave(List<DynamicTagContent> contents, int mailingId, Admin admin) {
+    private void validateForSave(List<DynContentDto> contents, int mailingId, Admin admin) {
         if (mailingService.isSettingsReadonly(admin, mailingId)) {
             throw new NotAllowedActionException();
         }
         List<Integer> targetIds = contents.stream()
-                .map(DynamicTagContent::getTargetID)
+                .map(DynContentDto::getTargetId)
                 .toList();
 
         if (targetIds.size() != new HashSet<>(targetIds).size()) {
@@ -932,14 +922,14 @@ public class MailingContentServiceImpl implements MailingContentService, Applica
         }
 
         contents.stream()
-                .filter(content -> content.getTargetID() == 0)
+                .filter(content -> content.getTargetId() == 0)
                 .findFirst()
                 .ifPresent(defaultContent -> {
                     int highestOrder = contents.stream()
-                            .mapToInt(DynamicTagContent::getDynOrder)
+                            .mapToInt(DynContentDto::getIndex)
                             .max()
                             .orElseThrow();
-                    if (defaultContent.getDynOrder() != highestOrder) {
+                    if (defaultContent.getIndex() != highestOrder) {
                         throw ValidationException.exact(
                                 DynTagValidationField.TARGET,
                                 "'All recipients' target (id = 0) should have the highest order value"

@@ -20,6 +20,7 @@ import com.agnitas.dao.MailingDao;
 import com.agnitas.emm.common.MailingType;
 import com.agnitas.emm.core.maildrop.MaildropGenerationStatus;
 import com.agnitas.emm.core.maildrop.MaildropStatus;
+import com.agnitas.emm.core.mailing.enums.DeliveryStatus;
 import com.agnitas.emm.core.mailing.service.MailingDeliveryStatService;
 import com.agnitas.emm.core.mailing.service.MailingService;
 import com.agnitas.emm.core.mailing.service.MailingStopService;
@@ -66,7 +67,7 @@ public class MailingDeliveryStatServiceImpl implements MailingDeliveryStatServic
 	        return deliveryStatistic;
     	} else {
             DeliveryStat deliveryStatistic = new DeliveryStat();
-            
+
 	        deliveryStatistic.setTotalMails(deliveryStatDao.getTotalMails(mailingID));
 	        deliveryStatistic.setCancelable(mailingStopService.canStopMailing(companyID, mailingID));
 	        deliveryStatistic.setStopped(mailingStopService.isStopped(companyID, mailingID));
@@ -81,25 +82,24 @@ public class MailingDeliveryStatServiceImpl implements MailingDeliveryStatServic
 				}
 	        	deliveryStatistic.setResumable(isResumable);
 			}
-	
+
 	        int statusID = 0;
 	        // -------------------------------------- last thing backend did for this mailing:
 	        try {
 	            MaildropEntry maildropStatus = deliveryStatDao.getLastMaildropStatus(mailingID);
-	            
-	            
+
 	            if (maildropStatus != null) {
 	                if (maildropStatus.getGenStatus() > 0) {
 	                    deliveryStatistic.setLastType(String.valueOf(maildropStatus.getStatus()));
 	                } else {
-	                    deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_SCHEDULED);
+	                    deliveryStatistic.setStatus(DeliveryStatus.SCHEDULED);
 	                }
 	                statusID = maildropStatus.getId();
 	            }
 	        } catch (Exception e) {
 	            return null;
 	        }
-	
+
 	        // ----------------------------------------- how many mails in last admin/test backend action?
 	        boolean lastBackend;
 	        try {
@@ -116,14 +116,14 @@ public class MailingDeliveryStatServiceImpl implements MailingDeliveryStatServic
 	        } catch (Exception e) {
 	            lastBackend = false;
 	        }
-	
+
 	        // no entry in mailing_backend_log_tbl ==> don't proceed:
 	        if (!"NO".equals(deliveryStatistic.getLastType()) && !lastBackend) {
 	            return deliveryStatistic;
 	        }
-	
+
 	        String statusField = getStatusField(mailingType);
-	
+
 	        // check generation status first
 			MaildropEntry maildropGenerationStatus = deliveryStatDao.getFirstMaildropGenerationStatus(companyID, mailingID, statusField);
 			if (maildropGenerationStatus != null) {
@@ -135,48 +135,50 @@ public class MailingDeliveryStatServiceImpl implements MailingDeliveryStatServic
 				if(aktMdropStatusOrNull != null) {
 					switch(aktMdropStatusOrNull) {
 					case SCHEDULED:
-						deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_SCHEDULED);
+						deliveryStatistic.setStatus(DeliveryStatus.SCHEDULED);
 						break;
 					case NOW:
-						deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_SCHEDULED);
+						deliveryStatistic.setStatus(DeliveryStatus.SCHEDULED);
 						break;
 					case WORKING:
-						deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_GENERATING);
+						deliveryStatistic.setStatus(DeliveryStatus.GENERATING);
 						break;
 					case FINISHED:
-						deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_GENERATED);
+						deliveryStatistic.setStatus(DeliveryStatus.GENERATED);
 						break;
 					default:
 						return deliveryStatistic;
-
 					}
 				} else {
 					return deliveryStatistic;
 				}
 			} else {
 				// mailing not scheduled for sending:
-				deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_NOT_SENT);
+				deliveryStatistic.setStatus(DeliveryStatus.NOT_SENT);
 			}
 
 	        //----------------------------------------------------------------------
 	        if (!deliveryStatistic.getLastType().equalsIgnoreCase(MaildropStatus.WORLD.getCodeString())) {
-	            int lastWorldMailingStatusID = mailingDao.getStatusidForWorldMailing(deliveryStatistic.getMailingID(), deliveryStatistic.getCompanyID());
-	            if (lastWorldMailingStatusID != 0) {
-	                // mailing has been sent, but a test or admin mailing follows
-	                MailingBackendLog lastWorldMailingBackendLog = deliveryStatDao.getLastMailingBackendLog(lastWorldMailingStatusID);
-	
+	            int lastWorldMailingStatusID = mailingDao.getStatusidForWorldMailing(mailingID, companyID);
+	            MailingBackendLog lastWorldMailingBackendLog = lastWorldMailingStatusID != 0
+	                    ? deliveryStatDao.getLastMailingBackendLog(lastWorldMailingStatusID)
+	                    : null;
+
+	            if (lastWorldMailingBackendLog != null) {
+	                // world mailing has been generated, but a test or admin mailing follows
 	                deliveryStatistic.setTotalMails(lastWorldMailingBackendLog.getTotalMails());
 	                deliveryStatistic.setGeneratedMails(lastWorldMailingBackendLog.getCurrentMails());
 	                deliveryStatistic.setGenerateEndTime(lastWorldMailingBackendLog.getTimestamp());
 	                deliveryStatistic.setGenerateStartTime(lastWorldMailingBackendLog.getCreationDate());
-	                deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_SENT);
-	
+
 	                deliveryStatistic.setSentMails(getSentMails(lastWorldMailingStatusID));
 	                deliveryStatistic.setSendStartTime(deliveryStatDao.getSendStartTime(lastWorldMailingStatusID));
 	                deliveryStatistic.setSendEndTime(deliveryStatDao.getSendEndTime(lastWorldMailingStatusID));
+
+	                deliveryStatistic.setStatus(resolveWorldMailingStatus(deliveryStatistic));
 	            }
 	        } else {
-	            // detailed stats for mailings beeing generated:
+	            // detailed stats for mailings being generated:
 	            try {
 	                MailingBackendLog mailingBackendLog = deliveryStatDao.getLastWorldMailingBackendLog(mailingID);
 	                if (mailingBackendLog != null) {
@@ -184,73 +186,60 @@ public class MailingDeliveryStatServiceImpl implements MailingDeliveryStatServic
 	                    deliveryStatistic.setGeneratedMails(mailingBackendLog.getCurrentMails());
 	                    deliveryStatistic.setGenerateEndTime(mailingBackendLog.getTimestamp());
 	                    deliveryStatistic.setGenerateStartTime(mailingBackendLog.getCreationDate());
-	
+
 	                    // loadSendDate
 	                    try {
 	                        deliveryStatistic.setScheduledSendTime(deliveryStatDao.getSendDateByStatusId(statusID));
 	                    } catch (Exception e) {
 	                        return deliveryStatistic;
 	                    }
-	
+
 	                    deliveryStatistic.setSentMails(getSentMails(statusID));
 	                    deliveryStatistic.setSendStartTime(deliveryStatDao.getSendStartTime(statusID));
 	                    deliveryStatistic.setSendEndTime(deliveryStatDao.getSendEndTime(statusID));
-	
-	                    if (deliveryStatistic.getGeneratedMails() == deliveryStatistic.getTotalMails()
-	                            && deliveryStatistic.getSentMails() == deliveryStatistic.getTotalMails()) {
-	                        deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_SENT);
-	                    } else if (deliveryStatistic.getGeneratedMails() == deliveryStatistic.getTotalMails()
-	                            && deliveryStatistic.getScheduledSendTime().after(new Date())) {
-	                        deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_GENERATED);
-	                    } else if (deliveryStatistic.getGeneratedMails() == deliveryStatistic.getTotalMails()) {
-	                        deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_SENDING);
-	                    } else {
-	                        deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_GENERATING);
-	                    }
+
+	                    deliveryStatistic.setStatus(resolveWorldMailingStatus(deliveryStatistic));
 	                }
 	            } catch (Exception e) {
 	                logger.error("Error in getDeliveryStatsForMailingType({}, {}, {}): {}", companyID, mailingID, mailingType, e.getMessage(), e);
 	                return deliveryStatistic;
 	            }
 	        }
-	
+
 	        updateCancelStateIfMailingStopped(deliveryStatistic, mailingID);
-	        
+
 	        return deliveryStatistic;
         }
     }
 
-    private void updateCancelStateIfMailingStopped(final DeliveryStat deliveryStatistic, final int mailingID) {
-        if(mailingStopService.isStopped(mailingID)) {
-        	switch(deliveryStatistic.getDeliveryStatus()) {
-        	case DeliveryStat.STATUS_GENERATING:
-        		deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_PAUSED_GENERATION);
-        		break;
-        		
-        	case DeliveryStat.STATUS_GENERATED: // Fall-through
-        	case DeliveryStat.STATUS_SENDING:
-            	deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_PAUSED_DELIVERY);
-            	break;
-            	
-        	case DeliveryStat.STATUS_CANCELLED: // Fall-through
-        	case DeliveryStat.STATUS_PAUSED_DELIVERY: // Fall-through
-        	case DeliveryStat.STATUS_PAUSED_GENERATION:
-        		// Do nothing
-        		break;
-        		
-        	case DeliveryStat.STATUS_NOT_SENT:
-        		deliveryStatistic.setDeliveryStatus(DeliveryStat.STATUS_CANCELLED);
-        		break;
-        		
-        	case DeliveryStat.STATUS_SENT:
-        		// Do nothing
-        		break;
-        		
-        	default:
-        		logger.warn("Don't know how to handle delivery status {} of mailing {}", deliveryStatistic.getDeliveryStatus(), mailingID);
-        	}
+    private static DeliveryStatus resolveWorldMailingStatus(DeliveryStat deliveryStatistic) {
+        int totalMails = deliveryStatistic.getTotalMails();
+
+        if (deliveryStatistic.getGeneratedMails() != totalMails) {
+            return DeliveryStatus.GENERATING;
         }
-    	
+        if (deliveryStatistic.getSentMails() == totalMails) {
+            return DeliveryStatus.SENT;
+        }
+        Date scheduledSendTime = deliveryStatistic.getScheduledSendTime();
+        if (scheduledSendTime != null && scheduledSendTime.after(new Date())) {
+            return DeliveryStatus.GENERATED;
+        }
+        return DeliveryStatus.SENDING;
+    }
+
+    private void updateCancelStateIfMailingStopped(DeliveryStat deliveryStatistic, int mailingID) {
+        if (!mailingStopService.isStopped(mailingID)) {
+            return;
+        }
+
+        DeliveryStatus status = deliveryStatistic.getStatus();
+        deliveryStatistic.setStatus(switch (status) {
+            case GENERATING -> DeliveryStatus.PAUSED_GENERATION;
+            case GENERATED, SENDING -> DeliveryStatus.PAUSED_DELIVERY;
+            case NOT_SENT -> DeliveryStatus.CANCELLED;
+            default -> status;
+        });
     }
     
     private String getStatusField(MailingType mailingType) {

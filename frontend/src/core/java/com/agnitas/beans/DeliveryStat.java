@@ -12,29 +12,20 @@ package com.agnitas.beans;
 
 import java.util.Date;
 
+import com.agnitas.emm.core.mailing.enums.DeliveryStatus;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public class DeliveryStat {
-    public static final int STATUS_NOT_SENT = 0;
-    public static final int STATUS_SCHEDULED = 1;
-    public static final int STATUS_GENERATING = 2;
-    public static final int STATUS_GENERATED = 3;
-    public static final int STATUS_SENDING = 4;
-    public static final int STATUS_SENT = 5;
-    public static final int STATUS_CANCELLED = 6;
-    public static final int STATUS_PAUSED_GENERATION = 7;
-    public static final int STATUS_PAUSED_DELIVERY = 8;
-    
+
     private int totalMails = 0;
     private int generatedMails = 0;
     private int sentMails = 0;
-    private int deliveryStatus = 0;
+    private DeliveryStatus deliveryStatus = DeliveryStatus.NOT_SENT;
     private Date generateStartTime;
     private Date generateEndTime;
     private Date sendStartTime;
     private Date sendEndTime;
     private Date scheduledSendTime;
-    private int mailingID = 0;
-    private int companyID = 0;
     private Date scheduledGenerateTime;
     private boolean cancelable = false;
     private String lastType = "NO";
@@ -67,9 +58,15 @@ public class DeliveryStat {
     }
 
     public int getDeliveryStatus() {
+        return deliveryStatus.getCode();
+    }
+
+    @JsonIgnore
+    public DeliveryStatus getStatus() {
         return deliveryStatus;
     }
-    public void setDeliveryStatus(int deliveryStatus) {
+
+    public void setStatus(DeliveryStatus deliveryStatus) {
         this.deliveryStatus = deliveryStatus;
     }
 
@@ -106,20 +103,6 @@ public class DeliveryStat {
     }
     public void setScheduledSendTime(Date scheduledSendTime) {
         this.scheduledSendTime = scheduledSendTime;
-    }
-
-    public int getMailingID() {
-        return mailingID;
-    }
-    public void setMailingID(int mailingID) {
-        this.mailingID = mailingID;
-    }
-
-    public int getCompanyID() {
-        return companyID;
-    }
-    public void setCompanyID(int companyID) {
-        this.companyID = companyID;
     }
 
     public Date getScheduledGenerateTime() {

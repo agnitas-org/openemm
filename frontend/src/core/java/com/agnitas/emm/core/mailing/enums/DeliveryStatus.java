@@ -8,21 +8,27 @@
 
 */
 
-package com.agnitas.emm.rest.v2.mailing.content;
+package com.agnitas.emm.core.mailing.enums;
 
-import java.util.List;
+public enum DeliveryStatus {
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+    NOT_SENT(0),
+    SCHEDULED(1),
+    GENERATING(2),
+    GENERATED(3),
+    SENDING(4),
+    SENT(5),
+    CANCELLED(6),
+    PAUSED_GENERATION(7),
+    PAUSED_DELIVERY(8);
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public record CreateMailingContentRequest(
-        @NotBlank
-        @Size(min = 1, max = 100)
-        String name,
-        Boolean disableLinkExtension,
-        List<@Valid TargetContentUpsertRequest> content
-) {
+    private final int code;
+
+    DeliveryStatus(int code) {
+        this.code = code;
+    }
+
+    public int getCode() {
+        return code;
+    }
 }

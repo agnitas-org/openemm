@@ -1,5 +1,5 @@
-<%@ page import="com.agnitas.beans.DeliveryStat" %>
-<c:set var="STATUS_SENT" value="<%= DeliveryStat.STATUS_SENT %>" scope="page" />
+<%@ page import="com.agnitas.emm.core.mailing.enums.DeliveryStatus" %>
+<c:set var="STATUS_SENT" value="<%= DeliveryStatus.SENT.getCode() %>" scope="page" />
 
 <%--@elvariable id="approvalsCount" type="java.lang.Integer"--%>
 

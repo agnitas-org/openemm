@@ -21,4 +21,8 @@ public record StartSendMailingRequest(
         Integer blockSize,
         Boolean cleanupAdminAndTestActions
 ) {
+
+    public static StartSendMailingRequest defaults() {
+        return new StartSendMailingRequest(null, null, null, null);
+    }
 }

@@ -17,4 +17,8 @@ public class MailingContentNotFoundException extends EntityNotFoundException {
     public MailingContentNotFoundException(int mailingId, int contentId) {
         super("Mailing [%d] content".formatted(mailingId), contentId);
     }
+
+    public MailingContentNotFoundException(int mailingId, String dynTagName) {
+        super("Mailing [%d] content".formatted(mailingId), "name '%s'".formatted(dynTagName));
+    }
 }

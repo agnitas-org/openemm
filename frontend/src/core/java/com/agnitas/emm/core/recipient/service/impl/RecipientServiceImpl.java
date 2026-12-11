@@ -2739,7 +2739,7 @@ public class RecipientServiceImpl implements RecipientService {
 
 		fields.forEach((field, value) -> {
 			if (!changeableFields.contains(field)) {
-				throw ValidationException.exact("Invalid field %s. Allowed: %s".formatted(field, join(changeableFields, "', '")));
+				throw ValidationException.exact("Invalid field '%s'. Allowed: '%s'".formatted(field, join(changeableFields, "', '")));
 			}
 			if (value instanceof String stringValue) {
 				validateFieldHtml(field, stringValue, allowHtmlTags);

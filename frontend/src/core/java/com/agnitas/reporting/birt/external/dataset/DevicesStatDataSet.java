@@ -29,6 +29,7 @@ import com.agnitas.messages.I18nString;
 import com.agnitas.reporting.birt.external.beans.LightTarget;
 import com.agnitas.reporting.birt.external.beans.MailingDevicesStatRow;
 import com.agnitas.reporting.birt.external.utils.BirtReportUtils;
+import com.agnitas.util.DbUtilities;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -48,6 +49,10 @@ public class DevicesStatDataSet extends BIRTDataSet {
 			return deviceStatistic;
 		}
 
+		if (!DbUtilities.checkIfTableExists(getDataSource(), "device_tbl")) {
+			return deviceStatistic;
+		}
+
 		//Collect target groups
 		List<LightTarget> targets = new ArrayList<>();
 		LightTarget allSubscribers = new LightTarget(); // All recipients
@@ -57,10 +62,7 @@ public class DevicesStatDataSet extends BIRTDataSet {
 		if (StringUtils.isNotBlank(selectedTargets)) {
 			targets.addAll(getTargets(selectedTargets, companyId));
 		}
-		logger.error("DEBUG: figures options: {}", figures);
-		for (BirtReportUtils.BirtReportFigure c :BirtReportUtils.BirtReportFigure.values()) {
-			logger.error("DEBUG: birtreport enum value: {}={}", c.name(),c.getValue());
-		}
+
 		List<DeviceClass> deviceClasses = Arrays.asList(DeviceClass.DESKTOP, DeviceClass.TABLET, DeviceClass.MOBILE, DeviceClass.SMARTTV);
 		if (figures.contains(OPENERS_DEVICES)) {
 			List<MailingDevicesStatRow> openerDevices = collectDevicesStatistic(mailingIds, deviceClasses, targets, hiddenTargetIdStr, OPENERS_INDEX, OPENERS, companyId, devicesMax, language);

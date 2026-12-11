@@ -14,6 +14,8 @@ import java.util.List;
 
 import com.agnitas.beans.Admin;
 import com.agnitas.emm.rest.v2.infrastructure.security.auth.PermissionAllowed;
+import com.agnitas.emm.rest.v2.infrastructure.security.xss.XssCheckLocation;
+import com.agnitas.emm.rest.v2.infrastructure.security.xss.XssExclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
@@ -29,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/mailings/{mailingId:\\d+}/contents")
-class MailingContentV2Controller {
+public class MailingContentV2Controller {
 
     private final MailingContentRestService contentService;
 
@@ -64,6 +66,7 @@ class MailingContentV2Controller {
     }
 
     @PatchMapping("/{contentId:\\d+}")
+    @XssExclude(checkMethod = "isExcludedFromXssCheck")
     @PermissionAllowed("mailing.change")
     public MailingContentResponse patch(
             @PathVariable @Positive int mailingId,
@@ -75,6 +78,7 @@ class MailingContentV2Controller {
     }
 
     @PatchMapping("/by-name/{contentName}")
+    @XssExclude(checkMethod = "isExcludedFromXssCheck")
     @PermissionAllowed("mailing.change")
     public MailingContentResponse patch(
             @PathVariable @Positive int mailingId,
@@ -105,5 +109,13 @@ class MailingContentV2Controller {
             Admin admin
     ) {
         contentService.delete(contentName, mailingId, admin.getCompanyID());
+    }
+
+    @SuppressWarnings("unused")
+    public boolean isExcludedFromXssCheck(String name, XssCheckLocation location, Admin admin) {
+        if (location != XssCheckLocation.BODY_FIELD) {
+            return false;
+        }
+        return name.matches("^content\\[\\d+]\\.text$");
     }
 }

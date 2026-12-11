@@ -15,12 +15,10 @@ import java.util.Map;
 
 import com.agnitas.beans.DynamicTag;
 import com.agnitas.beans.DynamicTagContent;
-import com.agnitas.beans.impl.DynamicTagContentImpl;
-import com.agnitas.beans.impl.DynamicTagImpl;
 import com.agnitas.emm.core.commons.dto.PatchField;
+import com.agnitas.emm.core.mailingcontent.dto.DynContentDto;
 import com.agnitas.emm.core.mailingcontent.dto.PatchMailingContentCommand;
 import com.agnitas.emm.rest.v2.infrastructure.mapper.RestMapper;
-import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
@@ -48,20 +46,16 @@ interface MailingContentRestMapper extends RestMapper {
 
     List<MailingContentResponse> toResponse(List<DynamicTag> dynamicTags);
 
-    @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
-    DynamicTagImpl toDynTag(CreateMailingContentRequest request);
-
-    @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
-    @Mapping(source = "order", target = "dynOrder")
-    @Mapping(source = "targetId", target = "targetID")
-    @Mapping(source = "text", target = "dynContent")
-    DynamicTagContentImpl toDynContent(TargetContentUpsertRequest request);
+    @Mapping(target = "id", ignore = true)
+    @Mapping(source = "order", target = "index")
+    @Mapping(source = "text", target = "content")
+    DynContentDto toDynContent(TargetContentUpsertRequest request);
 
     PatchMailingContentCommand toPatchCommand(PatchMailingContentRequest request);
 
-    List<DynamicTagContent> toDynContentList(List<TargetContentUpsertRequest> list);
+    List<DynContentDto> toDynContentList(List<TargetContentUpsertRequest> list);
 
-    default PatchField<List<DynamicTagContent>> mapContentField(JsonNullable<List<TargetContentUpsertRequest>> source) {
+    default PatchField<List<DynContentDto>> mapContentField(JsonNullable<List<TargetContentUpsertRequest>> source) {
         if (source == null || !source.isPresent()) {
             return PatchField.absent();
         }

@@ -311,7 +311,7 @@ public class MailingSendServiceImpl implements MailingSendService {
             numberOfRecipients = mailinglistDao.getNumberOfActiveTestSubscribers(mailing.getTargetID(), mailing.getCompanyID(), mailing.getMailinglistID());
         }
 
-        SimpleServiceResult result = isRequiredDataAndComponentsExists(mailing, numberOfRecipients);
+        SimpleServiceResult result = isRequiredDataAndComponentsExists(mailing, numberOfRecipients, false, true);
         UserAction action = null;
         if (result.isSuccess()) {
             int maxAdminMails = configService.getIntegerValue(ConfigValue.MaxAdminMails, mailing.getCompanyID());
@@ -431,12 +431,27 @@ public class MailingSendServiceImpl implements MailingSendService {
         return isRequiredDataAndComponentsExists(mailing, numberOfRecipients, false);
     }
 
-    private SimpleServiceResult isRequiredDataAndComponentsExists(Mailing mailing, int numberOfRecipients, boolean ignoreRecipientsCountCheck) {
+    private SimpleServiceResult isRequiredDataAndComponentsExists(
+            Mailing mailing,
+            int numberOfRecipients,
+            boolean ignoreRecipientsCountCheck
+    ) {
+        return isRequiredDataAndComponentsExists(mailing, numberOfRecipients, ignoreRecipientsCountCheck, false);
+    }
+
+    private SimpleServiceResult isRequiredDataAndComponentsExists(
+            Mailing mailing,
+            int numberOfRecipients,
+            boolean ignoreRecipientsCountCheck,
+            boolean isTestSend
+    ) {
         if (!isMailinglistExists(mailing.getMailinglistID(), mailing.getCompanyID())) {
             return SimpleServiceResult.simpleError(Message.of("noMailinglistAssigned"));
         }
 
-        if (!ignoreRecipientsCountCheck && numberOfRecipients == 0 && mailing.getMailingType() == MailingType.NORMAL) {
+        if (!ignoreRecipientsCountCheck
+                && numberOfRecipients == 0
+                && (mailing.getMailingType() == MailingType.NORMAL || isTestSend)) {
             return SimpleServiceResult.simpleError(Message.of("error.mailing.no_subscribers"));
         }
 

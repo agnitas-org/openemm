@@ -28,6 +28,7 @@ import com.agnitas.emm.rest.v2.infrastructure.config.json.RestEnumException;
 import com.agnitas.emm.util.html.xssprevention.HtmlCheckError;
 import com.agnitas.emm.util.html.xssprevention.XSSHtmlException;
 import com.agnitas.exception.ForbiddenException;
+import com.agnitas.exception.UiMessageException;
 import com.agnitas.messages.Message;
 import com.agnitas.web.perm.FieldChangeNotAllowedException;
 import jakarta.validation.ConstraintViolationException;
@@ -275,6 +276,18 @@ public class RestV2ExceptionHandler {
                 .detail(ex.getReason())
                 .addErrors(ex.getErrors().stream().map(ErrorEntry::new).toList())
                 .addErrors(ex.getFieldErrors().entrySet().stream()
+                        .map(entry -> new ErrorEntry(entry.getKey(), entry.getValue()))
+                        .toList())
+                .build();
+    }
+
+    @ExceptionHandler(UiMessageException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleCoreBadRequest(UiMessageException ex) {
+        return ErrorResponse.builder()
+                .status(HttpStatus.BAD_REQUEST)
+                .addErrors(ex.getErrors().stream().map(ErrorEntry::new).toList())
+                .addErrors(ex.getFieldsErrors().entrySet().stream()
                         .map(entry -> new ErrorEntry(entry.getKey(), entry.getValue()))
                         .toList())
                 .build();

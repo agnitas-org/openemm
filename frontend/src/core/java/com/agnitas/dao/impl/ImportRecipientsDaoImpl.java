@@ -84,8 +84,6 @@ public class ImportRecipientsDaoImpl extends RetryUpdateBaseDaoImpl implements I
 				String typeString = columnDataType.getValue().getTypeName();
 				if (columnDataType.getValue().getSimpleDataType() == SimpleDataType.Characters) {
 					typeString += "(" + (Long.toString(columnDataType.getValue().getCharacterLength())) + ")";
-				} else if (columnDataType.getValue().getSimpleDataType() == SimpleDataType.Numeric || columnDataType.getValue().getSimpleDataType() == SimpleDataType.Float) {
-					typeString += "(" + (Integer.toString(columnDataType.getValue().getNumericPrecision())) + ")";
 				}
 				execute("ALTER TABLE " + tempTableName + " MODIFY " + columnDataType.getKey() + " " + typeString + " NULL");
 			}

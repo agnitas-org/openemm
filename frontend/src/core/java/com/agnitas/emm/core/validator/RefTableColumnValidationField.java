@@ -14,4 +14,5 @@ public enum RefTableColumnValidationField implements ValidationField {
     NAME,
     TYPE,
     LENGTH,
+    DEFAULT_VALUE,
 }

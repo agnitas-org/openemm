@@ -17,9 +17,12 @@ import com.agnitas.dao.SeasonKeyDao;
 import com.agnitas.dao.LicenseDao;
 import com.agnitas.util.CryptographicUtilities;
 import com.agnitas.util.Version;
+import com.agnitas.util.XmlUtilities;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Component;
+import org.w3c.dom.Document;
+import org.w3c.dom.NodeList;
 
 
 @Component
@@ -40,11 +43,35 @@ public class LicenseSignatureVerifier {
         this.seasonKeyDao = seasonKeyDao;
     }
 
-    public boolean verify(byte[] licenseData, byte[] signature) {
-        return CryptographicUtilities.verifyData(licenseData, getPublicKey(PUBLIC_LICENSE_KEYSTRING), signature);
+    public boolean verify(byte[] licenseData, byte[] signature) throws Exception {
+        Document licenseDocument = XmlUtilities.parseXMLDataAndXSDVerifyByDOM(licenseData, "UTF-8", null);
+        NodeList maximumVersion = licenseDocument.getElementsByTagName("maximumVersion");
+        String version = XmlUtilities.getNodeValue(maximumVersion.item(0));
+
+        if (!Objects.equals(version, "Unlimited")) {
+
+            Version licenseVersion = new Version(version);
+            if (licenseVersion.compareTo(new Version(newLicenseProcessingMinVersion)) >= 0){
+                byte [] seasonKey = seasonKeyDao.getSeasonKey(version);
+                byte [] seasonSignature = seasonKeyDao.getSeasonSignature(version);
+                if (!CryptographicUtilities.verifySeasonKey(getPublicKey(MASTER_PUBLIC_KEY), seasonKey, seasonSignature)){
+                    throw new SecurityException("SeasonKey is invalid");
+                }
+                if (!CryptographicUtilities.verifyData(licenseData, getPublicKey(new String(seasonKey, java.nio.charset.StandardCharsets.UTF_8)), signature)) {
+                    throw new SecurityException("LicenseSignature is invalid");
+                }
+                return true;
+            } else {
+                CryptographicUtilities.verifyData(licenseData, getPublicKey(PUBLIC_LICENSE_KEYSTRING), signature);
+            }
+
+        } else {
+            CryptographicUtilities.verifyData(licenseData, getPublicKey(PUBLIC_LICENSE_KEYSTRING), signature);
+        }
+        return true;
     }
 
-    public void verify() {
+    public void verify() throws Exception {
         byte[] licenseSignature = licenseDao.getLicenseSignatureData();
         if (licenseSignature == null) {
             throw new SecurityException("License signature is missing!");
@@ -58,39 +85,6 @@ public class LicenseSignatureVerifier {
         if (!verify(licenseData, licenseSignature)) {
             throw new SecurityException("LicenseSignature is invalid");
         }
-    }
-
-    public void verify(String version) throws Exception {
-        byte[] licenseSignature = licenseDao.getLicenseSignatureData();
-        if (licenseSignature == null) {
-            throw new SecurityException("License signature is missing!");
-        }
-
-        byte[] licenseData = licenseDao.getLicenseData();
-
-        if (licenseData == null) {
-            throw new SecurityException("License data is missing!");
-        }
-        if (!Objects.equals(version, "Unlimited")) {
-            byte [] seasonKey = seasonKeyDao.getSeasonKey(version);
-            byte [] seasonSignature = seasonKeyDao.getSeasonSignature(version);
-
-            Version licenseVersion = new Version(version);
-            if (licenseVersion.compareTo(new Version(newLicenseProcessingMinVersion)) >= 0){
-                if (!CryptographicUtilities.verifySeasonKey(getPublicKey(MASTER_PUBLIC_KEY), seasonKey, seasonSignature)){
-                    throw new SecurityException("SeasonKey is invalid");
-                }
-                if (!CryptographicUtilities.verifyData(licenseData, getPublicKey(new String(seasonKey, java.nio.charset.StandardCharsets.UTF_8)), licenseSignature)) {
-                    throw new SecurityException("LicenseSignature is invalid");
-                }
-            } else {
-                verify();
-            }
-
-        } else {
-            verify();
-        }
-
     }
 
     private PublicKey getPublicKey(String publicKey) {

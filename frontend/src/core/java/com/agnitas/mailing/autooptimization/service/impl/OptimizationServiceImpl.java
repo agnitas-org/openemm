@@ -26,7 +26,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.agnitas.beans.Admin;
-import com.agnitas.beans.DeliveryStat;
 import com.agnitas.beans.MaildropEntry;
 import com.agnitas.beans.Mailing;
 import com.agnitas.beans.MediatypeEmail;
@@ -40,6 +39,7 @@ import com.agnitas.emm.core.components.service.MailingTriggerService;
 import com.agnitas.emm.core.maildrop.MaildropGenerationStatus;
 import com.agnitas.emm.core.maildrop.MaildropStatus;
 import com.agnitas.emm.core.mailing.bean.MailingParameter;
+import com.agnitas.emm.core.mailing.enums.DeliveryStatus;
 import com.agnitas.emm.core.mailing.service.CopyMailingService;
 import com.agnitas.emm.core.mailing.service.MailingParameterService;
 import com.agnitas.emm.core.workflow.beans.WorkflowDecision;
@@ -496,7 +496,6 @@ public class OptimizationServiceImpl implements OptimizationService {
 	 * The optimization process is done
 	 */
 	private int getState(Optimization optimization) {
-		
 		// The state STATUS_FINISHED is the only state which is directly written to the database
 		Optimization optimizationFromDB = optimizationDao.get(optimization.getId(), optimization.getCompanyID());
 				
@@ -518,25 +517,24 @@ public class OptimizationServiceImpl implements OptimizationService {
 				return AutoOptimizationStatus.NOT_STARTED.getCode();
 			}
 			
-			if (testMailingStatus == DeliveryStat.STATUS_NOT_SENT) {
+			if (testMailingStatus == DeliveryStatus.NOT_SENT.getCode()) {
 				return AutoOptimizationStatus.SCHEDULED.getCode();
 			}
 			
-			if (testMailingStatus == DeliveryStat.STATUS_SENDING ||  testMailingStatus == DeliveryStat.STATUS_GENERATED || testMailingStatus == DeliveryStat.STATUS_GENERATING) {
+			if (testMailingStatus == DeliveryStatus.SENDING.getCode() || testMailingStatus == DeliveryStatus.GENERATED.getCode() || testMailingStatus == DeliveryStatus.GENERATING.getCode()) {
 				return AutoOptimizationStatus.TEST_SEND.getCode();
 			}
 			
-			if (testMailingStatus == DeliveryStat.STATUS_SENT && optimization.getResultMailingID() == 0) {
+			if (testMailingStatus == DeliveryStatus.SENT.getCode() && optimization.getResultMailingID() == 0) {
 				return AutoOptimizationStatus.EVAL_IN_PROGRESS.getCode();
 			}
 			
-			if (testMailingStatus == DeliveryStat.STATUS_SENT && optimization.getResultMailingID() != 0) {
+			if (testMailingStatus == DeliveryStatus.SENT.getCode() && optimization.getResultMailingID() != 0) {
 				return AutoOptimizationStatus.FINISHED.getCode();
 			}
 		}
 		
 		return AutoOptimizationStatus.NOT_STARTED.getCode();
-		
 	}
 
 	@Override

@@ -15,20 +15,19 @@ import static org.apache.commons.collections4.CollectionUtils.emptyIfNull;
 import java.util.List;
 import java.util.Objects;
 
-import com.agnitas.beans.DynamicTagContent;
 import com.agnitas.emm.core.commons.dto.PatchField;
 import com.agnitas.emm.core.validator.DynTagValidationField;
 import com.agnitas.messages.Message;
 
 public record PatchMailingContentCommand(
         PatchField<Boolean> disableLinkExtension,
-        PatchField<List<DynamicTagContent>> content
+        PatchField<List<DynContentDto>> content
 ) {
     public PatchMailingContentCommand {
         content.ifPresent(blocks -> blocks.stream()
                 .filter(Objects::nonNull)
-                .filter(c -> c.getDynOrder() <= 0)
-                .forEach(c -> c.setDynOrder(1)));
+                .filter(c -> c.getIndex() <= 0)
+                .forEach(c -> c.setIndex(1)));
         content.check(
                 PatchMailingContentCommand::isValidOrders,
                 DynTagValidationField.CONTENT,
@@ -46,20 +45,20 @@ public record PatchMailingContentCommand(
         );
     }
 
-    private static boolean isTargetIdsPositive(List<DynamicTagContent> blocks) {
-        return emptyIfNull(blocks).stream().allMatch(b -> b.getTargetID() >= 0);
+    private static boolean isTargetIdsPositive(List<DynContentDto> blocks) {
+        return emptyIfNull(blocks).stream().allMatch(b -> b.getTargetId() >= 0);
     }
 
-    private static boolean isValidTargetIds(List<DynamicTagContent> blocks) {
+    private static boolean isValidTargetIds(List<DynContentDto> blocks) {
         return emptyIfNull(blocks).stream()
-                .map(DynamicTagContent::getTargetID)
+                .map(DynContentDto::getTargetId)
                 .distinct()
                 .count() == blocks.size();
     }
 
-    private static boolean isValidOrders(List<DynamicTagContent> blocks) {
+    private static boolean isValidOrders(List<DynContentDto> blocks) {
         return emptyIfNull(blocks).stream()
-                .map(DynamicTagContent::getDynOrder)
+                .map(DynContentDto::getIndex)
                 .distinct()
                 .count() == blocks.size();
     }

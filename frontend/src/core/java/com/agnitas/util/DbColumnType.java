@@ -10,6 +10,8 @@
 
 package com.agnitas.util;
 
+import java.util.Set;
+
 import org.apache.commons.lang3.StringUtils;
 
 public class DbColumnType {
@@ -189,6 +191,10 @@ public class DbColumnType {
 		return type == SimpleDataType.Date || type == SimpleDataType.DateTime;
 	}
 
+	public boolean isDecimal() {
+		return getSimpleDataType() == SimpleDataType.Float;
+	}
+
 	public static boolean isDate(String type) {
 		return GENERIC_TYPE_DATE.equals(type);
 	}
@@ -199,5 +205,21 @@ public class DbColumnType {
 
 	public static boolean isDateOrDateTime(String type) {
 		return isDate(type) || isDateTime(type);
+	}
+
+	public static boolean isInteger(String type) {
+		return DbColumnType.GENERIC_TYPE_INTEGER.equalsIgnoreCase(type);
+	}
+
+	public static boolean isDecimal(String type) {
+		return Set.of(
+				DbColumnType.GENERIC_TYPE_NUMBER,
+				DbColumnType.GENERIC_TYPE_FLOAT,
+				DbColumnType.GENERIC_TYPE_DOUBLE
+		).contains(type.toUpperCase());
+	}
+
+	public static boolean isNumeric(String type) {
+		return isInteger(type) || isDecimal(type);
 	}
 }

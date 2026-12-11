@@ -2433,6 +2433,24 @@ public class AgnUtils {
 		}
 	}
 
+	public static boolean isValidLocalizedNumber(Locale locale, String input, boolean integerOnly) {
+		if (StringUtils.isBlank(input)) {
+			return true;
+		}
+		DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+		String dec = Pattern.quote(String.valueOf(symbols.getDecimalSeparator()));
+		String grp = Pattern.quote(String.valueOf(symbols.getGroupingSeparator()));
+
+		String number = StringUtils.deleteWhitespace(input);
+		if (number.startsWith("+") || number.startsWith("-")) {
+			number = number.substring(1);
+		}
+		String decimalPart = integerOnly ? "" : "(?:" + dec + "\\d+)?";
+		String grouped = "\\d{1,3}(?:" + grp + "\\d{3})+" + decimalPart;  // 1.000.000,5
+		String plain = "\\d+" + decimalPart;                              // 1000000,5
+		return number.matches(grouped) || number.matches(plain);
+	}
+
 	/**
 	 * Convert a float or double number with defined decimalSeparator and groupingSeparator into english standard display
 	 */

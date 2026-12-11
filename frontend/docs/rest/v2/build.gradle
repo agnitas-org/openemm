@@ -129,6 +129,32 @@ tasks.register('postProcessOpenApi3') {
         def jsFile = file("./swagger-ui/non-blankable-form-fields.js")
         jsFile.text = "window.__NON_BLANKABLE_FIELDS__ = ${JsonOutput.toJson(nonBlankableFields as List)};\n"
 
+        // Turn "Allowed values: [A(0), B(1)]" descriptions of query params into enum schemas.
+        // Single select by default; multi select if the description starts with "Comma-Separated Values".
+        json.paths?.each { path, methods ->
+            methods.each { methodName, operation ->
+                if (!(operation instanceof Map)) return
+                operation.parameters?.each { p ->
+                    if (p.in != 'query') return
+
+                    def description = p.description ?: ''
+                    def matcher = description =~ /Allowed values: \[(.*?)]/
+                    if (!matcher.find()) return
+
+                    def values = matcher.group(1).split(/,\s*/)
+                            .collect { it.replaceAll(/\(.*\)$/, '').trim() }
+
+                    if (description.startsWith('Comma-Separated Values')) {
+                        p.schema = [type: 'array', items: [type: 'string', enum: values]]
+                        p.style = 'form'
+                        p.explode = false   // serialized as name=A,B,C
+                    } else {
+                        p.schema = [type: 'string', enum: values]
+                    }
+                }
+            }
+        }
+
         def normalize
         normalize = { node ->
             if (node instanceof Map) {
