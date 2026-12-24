@@ -63,9 +63,9 @@ OpenEMM offers tons of features for professional marketing users, among them:
 
 If you want to read more about OpenEMM, make sure to look at:  
 
-🗣️ our [website](https://www.agnitas.de/en/e-marketing_manager/email-marketing-software-variants/openemm/) with **marketing information**   
+🗣️ our [OpenEMM website](https://www.agnitas.de/en/e-marketing_manager/email-marketing-software-variants/openemm/) with **marketing information**   
 
-🧑‍💻 our [wiki](https://wiki-iframe.agnitas.de/doku.php?id=start) with all **technical information**  
+🧑‍💻 our [OpenEMM wiki](https://wiki-iframe.agnitas.de/doku.php?id=start) with all **technical information**  
 
 🌟 our [OpenEMM Install & Admin Guide](https://docs.agnitas.de) to learn how to **install, upgrade and maintain OpenEMM**
 
@@ -168,4 +168,8 @@ Is your email marketing growing, leading to higher demands on your email marketi
 
 ---
 
-:rotating_light: If you think that you have found a security problem with OpenEMM, please contact us at email address security@agnitas.de to initiate a responsible disclosure of the security vulnerability you may have found.
+### :rotating_light: Security
+
+If you think that you have found a security problem with OpenEMM, please contact us at email address security@agnitas.de to initiate a responsible disclosure of the security vulnerability you may have found.
+
+You can find advice for known security vulnerabilities in chapter [Security Advice](https://wiki-iframe.agnitas.de/doku.php?id=start#security_advice) of our wiki.
