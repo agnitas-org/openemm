@@ -170,6 +170,13 @@ Is your email marketing growing, leading to higher demands on your email marketi
 
 ### :rotating_light: Security
 
+You can find advice for known security vulnerabilities in chapter [Security Advice](https://wiki-iframe.agnitas.de/doku.php?id=start#security_advice) of our wiki.
+
+If you want to get notified about updates, security vulnerabilities and fixes, subscribe to the OpenEMM newsletter at the bottom of this page:
+
+[English OpenEMM newsletter](https://www.agnitas.de/en/e-marketing_manager/email-marketing-software-variants/openemm/)
+
+[German OpenEMM newsletter](https://www.agnitas.de/e-marketing-manager/email-marketing-software/openemm/)
+
 If you think that you have found a security problem with OpenEMM, please contact us at email address security@agnitas.de to initiate a responsible disclosure of the security vulnerability you may have found.
 
-You can find advice for known security vulnerabilities in chapter [Security Advice](https://wiki-iframe.agnitas.de/doku.php?id=start#security_advice) of our wiki.
